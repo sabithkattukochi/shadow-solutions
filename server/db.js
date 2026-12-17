@@ -152,7 +152,9 @@ export function initDatabase() {
       warranty TEXT DEFAULT '',
       guarantee TEXT DEFAULT '',
       serial_no TEXT DEFAULT '',
-      warranty_expiry TEXT DEFAULT ''
+      warranty_expiry TEXT DEFAULT '',
+      cable_start REAL DEFAULT NULL,
+      cable_end REAL DEFAULT NULL
     );
 
     CREATE TABLE IF NOT EXISTS customer_payments (
@@ -262,7 +264,9 @@ export function initDatabase() {
       unit_price REAL NOT NULL DEFAULT 0,
       line_total REAL NOT NULL DEFAULT 0,
       warranty TEXT DEFAULT '',
-      guarantee TEXT DEFAULT ''
+      guarantee TEXT DEFAULT '',
+      cable_start REAL DEFAULT NULL,
+      cable_end REAL DEFAULT NULL
     );
   `);
 
@@ -287,6 +291,22 @@ export function initDatabase() {
     db.exec("ALTER TABLE customers ADD COLUMN designation TEXT DEFAULT '';");
   }
   db.exec("UPDATE customers SET company_or_site = '' WHERE LOWER(TRIM(company_or_site)) = 'shadow solutions';");
+
+  const invItemCols = db.prepare('PRAGMA table_info(invoice_items)').all().map((c) => c.name);
+  if (!invItemCols.includes('cable_start')) {
+    db.exec('ALTER TABLE invoice_items ADD COLUMN cable_start REAL DEFAULT NULL;');
+  }
+  if (!invItemCols.includes('cable_end')) {
+    db.exec('ALTER TABLE invoice_items ADD COLUMN cable_end REAL DEFAULT NULL;');
+  }
+
+  const qItemCols = db.prepare('PRAGMA table_info(quotation_items)').all().map((c) => c.name);
+  if (!qItemCols.includes('cable_start')) {
+    db.exec('ALTER TABLE quotation_items ADD COLUMN cable_start REAL DEFAULT NULL;');
+  }
+  if (!qItemCols.includes('cable_end')) {
+    db.exec('ALTER TABLE quotation_items ADD COLUMN cable_end REAL DEFAULT NULL;');
+  }
 
   seedInitialData();
 }

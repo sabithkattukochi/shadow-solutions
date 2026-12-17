@@ -644,6 +644,12 @@ function assertValidCustomerId(rawId) {
   return num;
 }
 
+function nullableNum(val) {
+  if (val === null || val === undefined || val === '') return null;
+  const n = Number(val);
+  return Number.isFinite(n) ? n : null;
+}
+
 app.post('/api/invoices', (req, res) => {
   try {
     const b = req.body;
@@ -714,8 +720,9 @@ app.post('/api/invoices', (req, res) => {
       const insertItem = db.prepare(`
         INSERT INTO invoice_items (
           invoice_id, catalog_item_id, item_name, model, category, quantity, unit,
-          unit_price, line_total, warranty, guarantee, serial_no, warranty_expiry
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          unit_price, line_total, warranty, guarantee, serial_no, warranty_expiry,
+          cable_start, cable_end
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
 
       for (const it of items) {
@@ -734,7 +741,9 @@ app.post('/api/invoices', (req, res) => {
           it.warranty ?? '',
           it.guarantee ?? '',
           it.serial_no ?? '',
-          it.warranty_expiry ?? ''
+          it.warranty_expiry ?? '',
+          nullableNum(it.cable_start),
+          nullableNum(it.cable_end)
         );
       }
 
@@ -866,8 +875,9 @@ app.put('/api/invoices/:id', (req, res) => {
       const insertItem = db.prepare(`
         INSERT INTO invoice_items (
           invoice_id, catalog_item_id, item_name, model, category, quantity, unit,
-          unit_price, line_total, warranty, guarantee, serial_no, warranty_expiry
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          unit_price, line_total, warranty, guarantee, serial_no, warranty_expiry,
+          cable_start, cable_end
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
 
       for (const it of items) {
@@ -886,7 +896,9 @@ app.put('/api/invoices/:id', (req, res) => {
           it.warranty ?? '',
           it.guarantee ?? '',
           it.serial_no ?? '',
-          it.warranty_expiry ?? ''
+          it.warranty_expiry ?? '',
+          nullableNum(it.cable_start),
+          nullableNum(it.cable_end)
         );
       }
 
@@ -1498,8 +1510,8 @@ app.post('/api/quotations', (req, res) => {
       const insertItem = db.prepare(`
         INSERT INTO quotation_items (
           quotation_id, catalog_item_id, item_name, model, category, quantity, unit,
-          unit_price, line_total, warranty, guarantee
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          unit_price, line_total, warranty, guarantee, cable_start, cable_end
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
 
       for (const it of items) {
@@ -1516,7 +1528,9 @@ app.post('/api/quotations', (req, res) => {
           rate,
           Number((qty * rate).toFixed(2)),
           it.warranty ?? '',
-          it.guarantee ?? ''
+          it.guarantee ?? '',
+          nullableNum(it.cable_start),
+          nullableNum(it.cable_end)
         );
       }
       db.exec('COMMIT');
@@ -1586,8 +1600,8 @@ app.put('/api/quotations/:id', (req, res) => {
       const insertItem = db.prepare(`
         INSERT INTO quotation_items (
           quotation_id, catalog_item_id, item_name, model, category, quantity, unit,
-          unit_price, line_total, warranty, guarantee
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          unit_price, line_total, warranty, guarantee, cable_start, cable_end
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
 
       for (const it of items) {
@@ -1604,7 +1618,9 @@ app.put('/api/quotations/:id', (req, res) => {
           rate,
           Number((qty * rate).toFixed(2)),
           it.warranty ?? '',
-          it.guarantee ?? ''
+          it.guarantee ?? '',
+          nullableNum(it.cable_start),
+          nullableNum(it.cable_end)
         );
       }
       db.exec('COMMIT');
@@ -1704,8 +1720,9 @@ app.post('/api/quotations/:id/convert-to-invoice', (req, res) => {
       const insertItem = db.prepare(`
         INSERT INTO invoice_items (
           invoice_id, catalog_item_id, item_name, model, category, quantity, unit,
-          unit_price, line_total, warranty, guarantee, serial_no, warranty_expiry
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', '')
+          unit_price, line_total, warranty, guarantee, serial_no, warranty_expiry,
+          cable_start, cable_end
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', '', ?, ?)
       `);
 
       for (const it of q.items || []) {
@@ -1720,7 +1737,9 @@ app.post('/api/quotations/:id/convert-to-invoice', (req, res) => {
           it.unit_price,
           it.line_total,
           it.warranty || '',
-          it.guarantee || ''
+          it.guarantee || '',
+          nullableNum(it.cable_start),
+          nullableNum(it.cable_end)
         );
       }
 

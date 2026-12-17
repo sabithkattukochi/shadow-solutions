@@ -148,6 +148,8 @@ export interface InvoiceItem {
   guarantee: string;
   serial_no: string;
   warranty_expiry: string;
+  cable_start?: number | null;
+  cable_end?: number | null;
 }
 
 export interface CustomerPayment {
@@ -305,6 +307,8 @@ export interface QuotationItem {
   line_total: number;
   warranty: string;
   guarantee: string;
+  cable_start?: number | null;
+  cable_end?: number | null;
 }
 
 export interface Quotation {

@@ -121,6 +121,9 @@ export const QuotationPrintView: React.FC<QuotationPrintViewProps> = ({ quotatio
                   <div className="text-[11px] text-slate-600">
                     <span className="font-medium text-slate-700">{it.category}</span>
                     {it.model ? ` • Model: ${it.model}` : ''}
+                    {it.cable_start != null && it.cable_end != null
+                      ? ` • Meter: ${it.cable_start} → ${it.cable_end}`
+                      : ''}
                   </div>
                 </td>
                 <td className="py-2 px-2.5 text-center align-top font-semibold">

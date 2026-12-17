@@ -17,6 +17,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { api } from '../api';
+import { CableMeterInputs } from '../components/CableMeterInputs';
 import { InvoicePrintView } from '../components/InvoicePrintView';
 import { Modal } from '../components/Modal';
 import {
@@ -28,7 +29,7 @@ import {
   type InvoiceItem,
   type WorkOrder,
 } from '../types';
-import { addYearsISO, formatMoney, statusBadgeClass, todayISO } from '../utils';
+import { addYearsISO, applyItemPatchWithCableMeter, formatMoney, statusBadgeClass, todayISO } from '../utils';
 
 interface InvoicesPageProps {
   settings: CompanySettings;
@@ -317,12 +318,7 @@ export const InvoicesPage: React.FC<InvoicesPageProps> = ({
 
   const updateItem = (idx: number, patch: Partial<InvoiceItem>) => {
     setItems((prev) =>
-      prev.map((it, i) => {
-        if (i !== idx) return it;
-        const next = { ...it, ...patch };
-        next.line_total = Number(((Number(next.quantity) || 0) * (Number(next.unit_price) || 0)).toFixed(2));
-        return next;
-      })
+      prev.map((it, i) => (i === idx ? applyItemPatchWithCableMeter(it, patch) : it))
     );
   };
 
@@ -986,6 +982,9 @@ export const InvoicesPage: React.FC<InvoicesPageProps> = ({
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
+
+                {/* Cable Meter Start / End Row */}
+                <CableMeterInputs item={it} onChange={(patch) => updateItem(idx, patch)} />
 
                 {/* Warranty / Guarantee / Serial Row */}
                 <div className="md:col-span-4">

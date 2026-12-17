@@ -17,6 +17,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { api } from '../api';
+import { CableMeterInputs } from '../components/CableMeterInputs';
 import { Modal } from '../components/Modal';
 import { QuotationPrintView } from '../components/QuotationPrintView';
 import {
@@ -27,7 +28,7 @@ import {
   type Quotation,
   type QuotationItem,
 } from '../types';
-import { formatMoney, statusBadgeClass, todayISO } from '../utils';
+import { applyItemPatchWithCableMeter, formatMoney, statusBadgeClass, todayISO } from '../utils';
 
 interface QuotationsPageProps {
   settings: CompanySettings;
@@ -223,12 +224,7 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({
 
   const updateItem = (idx: number, patch: Partial<QuotationItem>) => {
     setItems((prev) =>
-      prev.map((it, i) => {
-        if (i !== idx) return it;
-        const next = { ...it, ...patch };
-        next.line_total = Number(((Number(next.quantity) || 0) * (Number(next.unit_price) || 0)).toFixed(2));
-        return next;
-      })
+      prev.map((it, i) => (i === idx ? applyItemPatchWithCableMeter(it, patch) : it))
     );
   };
 
@@ -782,6 +778,7 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
+                <CableMeterInputs item={it} onChange={(patch) => updateItem(idx, patch)} />
                 <div className="md:col-span-6">
                   <input
                     type="text"

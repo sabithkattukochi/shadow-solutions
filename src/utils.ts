@@ -42,3 +42,42 @@ export function formatFileSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
+
+export function isCableMeterItem(item: { unit?: string; category?: string }): boolean {
+  const unit = (item.unit || '').trim().toLowerCase();
+  return (
+    unit === 'mtr' ||
+    unit === 'm' ||
+    unit === 'meter' ||
+    unit === 'meters' ||
+    item.category === 'CCTV Cable' ||
+    item.category === 'Network Cable'
+  );
+}
+
+export function applyItemPatchWithCableMeter<
+  T extends {
+    quantity: number;
+    unit_price: number;
+    line_total: number;
+    cable_start?: number | null;
+    cable_end?: number | null;
+  },
+>(item: T, patch: Partial<T>): T {
+  const next = { ...item, ...patch };
+  const start = next.cable_start;
+  const end = next.cable_end;
+  if (
+    ('cable_start' in patch || 'cable_end' in patch) &&
+    start !== null &&
+    start !== undefined &&
+    end !== null &&
+    end !== undefined &&
+    Number.isFinite(Number(start)) &&
+    Number.isFinite(Number(end))
+  ) {
+    next.quantity = Number(Math.abs(Number(end) - Number(start)).toFixed(2));
+  }
+  next.line_total = Number(((Number(next.quantity) || 0) * (Number(next.unit_price) || 0)).toFixed(2));
+  return next;
+}

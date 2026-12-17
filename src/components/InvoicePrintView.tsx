@@ -154,6 +154,9 @@ export const InvoicePrintView: React.FC<InvoicePrintViewProps> = ({ invoice, set
                     <span className="font-medium text-slate-700">{it.category}</span>
                     {it.model ? ` • Model: ${it.model}` : ''}
                     {it.serial_no ? ` • S/N: ${it.serial_no}` : ''}
+                    {it.cable_start != null && it.cable_end != null
+                      ? ` • Meter: ${it.cable_start} → ${it.cable_end}`
+                      : ''}
                   </div>
                 </td>
                 <td className="py-2 px-2.5 text-center align-top font-semibold">
