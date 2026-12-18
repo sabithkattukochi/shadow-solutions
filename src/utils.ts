@@ -81,3 +81,16 @@ export function applyItemPatchWithCableMeter<
   next.line_total = Number(((Number(next.quantity) || 0) * (Number(next.unit_price) || 0)).toFixed(2));
   return next;
 }
+
+export function printWithTitle(docTitle: string): void {
+  const prevTitle = document.title;
+  document.title = docTitle;
+  const restore = () => {
+    document.title = prevTitle;
+    window.removeEventListener('afterprint', restore);
+  };
+  window.addEventListener('afterprint', restore);
+  window.print();
+  // Fallback for browsers where afterprint doesn't fire
+  setTimeout(restore, 1500);
+}

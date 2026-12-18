@@ -318,60 +318,113 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({
             Create invoices or log expenses to see your monthly profit &amp; expense breakdown.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-950/70 text-slate-400 uppercase">
-                <tr>
-                  <th className="py-2.5 px-3">Month</th>
-                  <th className="py-2.5 px-3 text-right">Revenue</th>
-                  <th className="py-2.5 px-3 text-right">Items</th>
-                  <th className="py-2.5 px-3 text-right">Labour</th>
-                  <th className="py-2.5 px-3 text-right">Travel/Food/Other</th>
-                  <th className="py-2.5 px-3 text-right">Total Expense</th>
-                  <th className="py-2.5 px-3 text-right">Net Profit</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/80">
-                {monthlySummary.map((m) => {
-                  const otherCosts = m.travel_cost + m.food_cost + m.other_cost;
-                  const active = monthFilter === m.month;
-                  return (
-                    <tr
-                      key={m.month}
-                      onClick={() => setMonthFilter(active ? 'All' : m.month)}
-                      className={`cursor-pointer transition ${
-                        active ? 'bg-cyan-500/10' : 'hover:bg-slate-800/40'
-                      }`}
-                    >
-                      <td className="py-2.5 px-3 font-bold text-white">
-                        {formatMonthLabel(m.month)}
-                        <span className="text-[10px] font-normal text-slate-500 ml-1.5">
-                          ({m.invoice_count} inv / {m.expense_count} exp)
-                        </span>
-                      </td>
-                      <td className="py-2.5 px-3 text-right font-semibold text-cyan-400">
-                        {formatMoney(m.invoiced_total, sym)}
-                      </td>
-                      <td className="py-2.5 px-3 text-right text-slate-300">{formatMoney(m.items_cost, sym)}</td>
-                      <td className="py-2.5 px-3 text-right text-slate-300">{formatMoney(m.labour_cost, sym)}</td>
-                      <td className="py-2.5 px-3 text-right text-slate-400">{formatMoney(otherCosts, sym)}</td>
-                      <td className="py-2.5 px-3 text-right font-semibold text-amber-300">
-                        {formatMoney(m.expense_total, sym)}
-                      </td>
-                      <td
-                        className={`py-2.5 px-3 text-right font-bold ${
+          <>
+            {/* Mobile Monthly Cards */}
+            <div className="md:hidden space-y-2.5">
+              {monthlySummary.map((m) => {
+                const otherCosts = m.travel_cost + m.food_cost + m.other_cost;
+                const active = monthFilter === m.month;
+                return (
+                  <button
+                    key={m.month}
+                    onClick={() => setMonthFilter(active ? 'All' : m.month)}
+                    className={`w-full text-left p-3.5 rounded-2xl border transition cursor-pointer ${
+                      active
+                        ? 'bg-cyan-500/10 border-cyan-500/40'
+                        : 'bg-slate-950/70 border-slate-800 hover:border-slate-700'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <div>
+                        <div className="font-bold text-white text-sm">{formatMonthLabel(m.month)}</div>
+                        <div className="text-[11px] text-slate-500">
+                          {m.invoice_count} inv • {m.expense_count} exp
+                        </div>
+                      </div>
+                      <div
+                        className={`text-sm font-bold ${
                           m.net_profit >= 0 ? 'text-emerald-400' : 'text-rose-400'
                         }`}
                       >
                         {m.net_profit >= 0 ? '+' : ''}
                         {formatMoney(m.net_profit, sym)}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="text-slate-400">
+                        Revenue: <span className="font-semibold text-cyan-400">{formatMoney(m.invoiced_total, sym)}</span>
+                      </div>
+                      <div className="text-slate-400 text-right">
+                        Expense: <span className="font-semibold text-amber-300">{formatMoney(m.expense_total, sym)}</span>
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        Items {formatMoney(m.items_cost, sym)} • Lab {formatMoney(m.labour_cost, sym)}
+                      </div>
+                      <div className="text-[11px] text-slate-500 text-right">
+                        Other {formatMoney(otherCosts, sym)}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Desktop Monthly Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-950/70 text-slate-400 uppercase">
+                  <tr>
+                    <th className="py-2.5 px-3">Month</th>
+                    <th className="py-2.5 px-3 text-right">Revenue</th>
+                    <th className="py-2.5 px-3 text-right">Items</th>
+                    <th className="py-2.5 px-3 text-right">Labour</th>
+                    <th className="py-2.5 px-3 text-right">Travel/Food/Other</th>
+                    <th className="py-2.5 px-3 text-right">Total Expense</th>
+                    <th className="py-2.5 px-3 text-right">Net Profit</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/80">
+                  {monthlySummary.map((m) => {
+                    const otherCosts = m.travel_cost + m.food_cost + m.other_cost;
+                    const active = monthFilter === m.month;
+                    return (
+                      <tr
+                        key={m.month}
+                        onClick={() => setMonthFilter(active ? 'All' : m.month)}
+                        className={`cursor-pointer transition ${
+                          active ? 'bg-cyan-500/10' : 'hover:bg-slate-800/40'
+                        }`}
+                      >
+                        <td className="py-2.5 px-3 font-bold text-white">
+                          {formatMonthLabel(m.month)}
+                          <span className="text-[10px] font-normal text-slate-500 ml-1.5">
+                            ({m.invoice_count} inv / {m.expense_count} exp)
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-semibold text-cyan-400">
+                          {formatMoney(m.invoiced_total, sym)}
+                        </td>
+                        <td className="py-2.5 px-3 text-right text-slate-300">{formatMoney(m.items_cost, sym)}</td>
+                        <td className="py-2.5 px-3 text-right text-slate-300">{formatMoney(m.labour_cost, sym)}</td>
+                        <td className="py-2.5 px-3 text-right text-slate-400">{formatMoney(otherCosts, sym)}</td>
+                        <td className="py-2.5 px-3 text-right font-semibold text-amber-300">
+                          {formatMoney(m.expense_total, sym)}
+                        </td>
+                        <td
+                          className={`py-2.5 px-3 text-right font-bold ${
+                            m.net_profit >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                          }`}
+                        >
+                          {m.net_profit >= 0 ? '+' : ''}
+                          {formatMoney(m.net_profit, sym)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 
@@ -418,8 +471,57 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-        {/* Expenses Table */}
-        <div className="xl:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        {/* Mobile Expenses Cards */}
+        <div className="md:hidden space-y-3">
+          {filtered.length === 0 ? (
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-500">
+              No matching expenses found.
+            </div>
+          ) : (
+            filtered.map((ex) => (
+              <div key={ex.id} className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-white text-sm">{ex.title}</div>
+                    <div className="text-xs text-slate-400 mt-0.5">
+                      {ex.paid_to ? `To: ${ex.paid_to} • ` : ''}
+                      {ex.work_number ? `Work: ${ex.work_number}` : ex.invoice_number ? `Inv: ${ex.invoice_number}` : 'General'}
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="font-bold text-white text-base">{formatMoney(ex.amount, sym)}</div>
+                    <div className="text-[11px] text-slate-500">{ex.expense_date}</div>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <span className="px-2.5 py-1 rounded-lg bg-slate-800 text-amber-300 text-xs font-medium">
+                    {ex.category}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => {
+                        setEditing(ex);
+                        setModalOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1 min-h-[38px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-semibold cursor-pointer"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" /> Edit
+                    </button>
+                    <button
+                      onClick={() => handleDelete(ex.id)}
+                      className="inline-flex items-center gap-1 min-h-[38px] px-3 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-rose-400 text-xs font-semibold cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" /> Del
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Expenses Table (Desktop) */}
+        <div className="hidden md:block xl:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-950/70 text-slate-400 text-xs uppercase">

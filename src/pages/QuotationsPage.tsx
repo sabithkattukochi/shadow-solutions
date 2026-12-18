@@ -28,12 +28,14 @@ import {
   type Quotation,
   type QuotationItem,
 } from '../types';
-import { applyItemPatchWithCableMeter, formatMoney, statusBadgeClass, todayISO } from '../utils';
+import { applyItemPatchWithCableMeter, formatMoney, printWithTitle, statusBadgeClass, todayISO } from '../utils';
 
 interface QuotationsPageProps {
   settings: CompanySettings;
   onOpenInvoice: (invoiceId: number) => void;
   onNavigateWorks: () => void;
+  startNewQuotation?: boolean;
+  onConsumeTriggers?: () => void;
 }
 
 const emptyQuotationItem = (): QuotationItem => ({
@@ -74,6 +76,8 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({
   settings,
   onOpenInvoice,
   onNavigateWorks,
+  startNewQuotation,
+  onConsumeTriggers,
 }) => {
   const sym = settings.currency_symbol || '₹';
   const [quotations, setQuotations] = useState<Quotation[]>([]);
@@ -132,6 +136,13 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({
   useEffect(() => {
     loadAll();
   }, []);
+
+  useEffect(() => {
+    if (startNewQuotation) {
+      openNewBuilder();
+      onConsumeTriggers?.();
+    }
+  }, [startNewQuotation]);
 
   const flash = (msg: string) => {
     setToast(msg);
@@ -376,7 +387,82 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({
           </div>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        {/* Mobile Quotation Cards */}
+        <div className="md:hidden space-y-3">
+          {filtered.length === 0 ? (
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-500">
+              No quotations yet. Tap "Create Quotation" to prepare an estimate.
+            </div>
+          ) : (
+            filtered.map((q) => (
+              <div key={q.id} className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <button
+                      onClick={() => api.getQuotation(q.id).then(setViewing)}
+                      className="text-base font-bold text-cyan-400 hover:text-cyan-300 cursor-pointer text-left"
+                    >
+                      {q.quotation_number}
+                    </button>
+                    {q.converted_invoice_number && (
+                      <div className="text-[11px] text-emerald-400">Inv: {q.converted_invoice_number}</div>
+                    )}
+                  </div>
+                  <span className={`text-[11px] px-2.5 py-0.5 rounded-full border shrink-0 ${quotationStatusClass(q.status)}`}>
+                    {q.status}
+                  </span>
+                </div>
+
+                <div className="flex items-end justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-white text-sm truncate">{q.customer_name}</div>
+                    {q.site_location && (
+                      <div className="text-xs text-slate-400 line-clamp-1">{q.site_location}</div>
+                    )}
+                    <div className="text-[11px] text-slate-500 mt-0.5">
+                      {q.quotation_date}
+                      {q.valid_until ? ` • Valid till: ${q.valid_until}` : ''}
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-[10px] text-slate-500">Estimate</div>
+                    <div className="text-base font-bold text-white">{formatMoney(q.grand_total, sym)}</div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-4 gap-2 pt-1">
+                  <button
+                    onClick={() => api.getQuotation(q.id).then(setViewing)}
+                    className="inline-flex items-center justify-center gap-1 min-h-[40px] rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 text-xs font-semibold cursor-pointer"
+                  >
+                    <Eye className="w-4 h-4" /> View
+                  </button>
+                  <button
+                    onClick={() => openEditBuilder(q.id, false)}
+                    className="inline-flex items-center justify-center gap-1 min-h-[40px] rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-semibold cursor-pointer"
+                  >
+                    <Edit2 className="w-4 h-4" /> Edit
+                  </button>
+                  <button
+                    onClick={() => openEditBuilder(q.id, true)}
+                    className="inline-flex items-center justify-center gap-1 min-h-[40px] rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs font-semibold cursor-pointer"
+                  >
+                    <Copy className="w-4 h-4" /> Copy
+                  </button>
+                  <button
+                    onClick={() => handleDelete(q.id)}
+                    className="inline-flex items-center justify-center gap-1 min-h-[40px] rounded-xl bg-slate-800 hover:bg-rose-500/20 text-rose-400 text-xs font-semibold cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" /> Del
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden md:block bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-950/70 text-slate-400 text-xs uppercase">
@@ -467,7 +553,7 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({
 
       {/* Print / Preview Overlay */}
       {viewing && (
-        <div className="fixed inset-0 z-40 bg-slate-950/90 backdrop-blur-sm overflow-y-auto p-3 sm:p-6 print:static print:p-0 print:bg-white">
+        <div className="fixed inset-0 z-40 bg-slate-950/90 backdrop-blur-sm overflow-y-auto p-3 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] print:static print:p-0 print:bg-white">
           <div className="no-print max-w-4xl mx-auto mb-4 flex flex-wrap items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-2xl p-3">
             <div className="flex items-center gap-2">
               <span className="font-bold text-white px-2">{viewing.quotation_number}</span>
@@ -477,15 +563,8 @@ export const QuotationsPage: React.FC<QuotationsPageProps> = ({
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
-                onClick={() => {
-                  const prevTitle = document.title;
-                  document.title = viewing.quotation_number;
-                  window.print();
-                  setTimeout(() => {
-                    document.title = prevTitle;
-                  }, 300);
-                }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs cursor-pointer"
+                onClick={() => printWithTitle(viewing.quotation_number)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs cursor-pointer"
               >
                 <Printer className="w-4 h-4" /> Print / Save PDF
               </button>

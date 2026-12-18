@@ -78,7 +78,81 @@ export const WarrantiesPage: React.FC<WarrantiesPageProps> = ({ onOpenInvoice })
         </select>
       </div>
 
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+      {/* Mobile Warranty Cards */}
+      <div className="md:hidden space-y-3">
+        {filtered.length === 0 ? (
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-500">
+            No matching warranty records found.
+          </div>
+        ) : (
+          filtered.map((r) => {
+            const st = getStatus(r.warranty_expiry);
+            return (
+              <div key={r.id} className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-white text-sm">
+                      {r.quantity} {r.unit} × {r.item_name}
+                    </div>
+                    <div className="text-xs text-slate-400">
+                      {r.category}
+                      {r.model ? ` • ${r.model}` : ''}
+                      {r.serial_no ? ` • S/N: ${r.serial_no}` : ''}
+                    </div>
+                  </div>
+                  <span
+                    className={`shrink-0 px-2.5 py-0.5 rounded-full text-[11px] border ${
+                      st === 'Active'
+                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                        : st === 'Expiring Soon'
+                        ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                        : st === 'Expired'
+                        ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                        : 'bg-slate-800 text-slate-400 border-slate-700'
+                    }`}
+                  >
+                    {st}
+                  </span>
+                </div>
+
+                <div className="text-xs text-slate-300">
+                  <span className="font-medium text-white">{r.customer_name}</span>
+                  {(r.site_location || r.customer_phone) && (
+                    <span className="text-slate-400"> • {r.site_location || r.customer_phone}</span>
+                  )}
+                </div>
+
+                <div className="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80 text-xs space-y-1">
+                  <div className="text-slate-300">
+                    <span className="text-slate-500">Warranty:</span> {r.warranty || r.overall_warranty || '—'}
+                  </div>
+                  {(r.guarantee || r.overall_guarantee) && (
+                    <div className="text-slate-400">
+                      <span className="text-slate-500">Guarantee:</span> {r.guarantee || r.overall_guarantee}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between pt-1 text-xs">
+                  <button
+                    onClick={() => onOpenInvoice(r.invoice_id!)}
+                    className="min-h-[36px] px-3 rounded-xl bg-cyan-500/15 text-cyan-300 font-bold cursor-pointer"
+                  >
+                    {r.invoice_number}
+                  </button>
+                  <div className="text-right text-slate-400">
+                    <div>Installed: {r.completion_date || r.invoice_date}</div>
+                    <div>Valid till: <span className="text-slate-200 font-medium">{r.warranty_expiry || '—'}</span></div>
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop Warranties Table */}
+      <div className="hidden md:block bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-950/70 text-slate-400 text-xs uppercase">

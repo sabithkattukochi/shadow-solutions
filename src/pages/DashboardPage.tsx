@@ -5,6 +5,7 @@ import {
   Briefcase,
   Camera,
   CheckCircle2,
+  ClipboardList,
   CreditCard,
   Database,
   FileText,
@@ -21,7 +22,7 @@ import { formatMoney, statusBadgeClass } from '../utils';
 interface DashboardPageProps {
   settings: CompanySettings;
   onNavigate: (tab: NavTab) => void;
-  onQuickAction: (action: 'new-invoice' | 'new-work' | 'new-expense') => void;
+  onQuickAction: (action: 'new-invoice' | 'new-quotation' | 'new-work' | 'new-expense') => void;
   onOpenInvoice: (id: number) => void;
 }
 
@@ -55,49 +56,70 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   return (
     <div className="space-y-6">
       {/* Quick Actions Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-cyan-950/50 border border-slate-800 rounded-2xl p-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-white flex items-center gap-2.5">
-            <Camera className="w-6 h-6 text-cyan-400" />
-            {settings.company_name} Operations Hub
-          </h1>
-          <p className="text-sm text-slate-400 mt-1">
-            Connected CCTV invoicing, quotations, site work orders, warranties, pending customer &amp; labour balances, and monthly P&amp;L.
-          </p>
+      <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-cyan-950/40 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 className="text-lg sm:text-2xl font-bold text-white flex items-center gap-2.5">
+              <Camera className="w-6 h-6 text-cyan-400 shrink-0" />
+              <span>{settings.company_name} Operations Hub</span>
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-400 mt-1">
+              Connected CCTV invoicing, quotations, work orders, warranties, pending balances, and monthly P&amp;L.
+            </p>
+          </div>
           {data.storageInfo && (
-            <div className="mt-2 inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full border bg-slate-950/70 border-slate-700 text-slate-300">
-              <Database className="w-3 h-3 text-cyan-400" />
+            <div className="inline-flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-full border bg-slate-950/70 border-slate-700 text-slate-300 self-start sm:self-center shrink-0">
+              <Database className="w-3.5 h-3.5 text-cyan-400" />
               <span>
                 {data.storageInfo.database === 'cloud-postgres'
-                  ? 'Cloud Postgres Connected'
+                  ? 'Cloud Postgres'
                   : data.storageInfo.persistent
-                  ? 'Local SQLite Storage'
-                  : 'Temporary /tmp Storage (Connect Postgres on Vercel to persist)'}
+                  ? 'Local SQLite'
+                  : 'Temporary /tmp'}
               </span>
               {data.storageInfo.media === 'vercel-blob' && (
-                <span className="text-emerald-400">• Blob Media Active</span>
+                <span className="text-emerald-400">• Blob</span>
               )}
             </div>
           )}
         </div>
-        <div className="flex flex-wrap gap-2">
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
           <button
             onClick={() => onQuickAction('new-invoice')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-sm transition cursor-pointer"
+            className="flex items-center gap-2.5 p-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 active:scale-[0.99] text-slate-950 font-bold text-xs sm:text-sm transition cursor-pointer shadow-lg shadow-cyan-500/10"
           >
-            <Plus className="w-4 h-4" /> New Invoice
+            <span className="w-8 h-8 rounded-lg bg-slate-950/15 flex items-center justify-center shrink-0">
+              <Plus className="w-4 h-4" />
+            </span>
+            <span className="text-left leading-tight">New Invoice</span>
+          </button>
+          <button
+            onClick={() => onQuickAction('new-quotation')}
+            className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 active:scale-[0.99] text-white font-semibold text-xs sm:text-sm border border-slate-700 transition cursor-pointer"
+          >
+            <span className="w-8 h-8 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center shrink-0">
+              <ClipboardList className="w-4 h-4" />
+            </span>
+            <span className="text-left leading-tight">New Quotation</span>
           </button>
           <button
             onClick={() => onQuickAction('new-work')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-medium text-sm border border-slate-700 transition cursor-pointer"
+            className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 active:scale-[0.99] text-white font-semibold text-xs sm:text-sm border border-slate-700 transition cursor-pointer"
           >
-            <Briefcase className="w-4 h-4 text-sky-400" /> New Work Order
+            <span className="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0">
+              <Briefcase className="w-4 h-4" />
+            </span>
+            <span className="text-left leading-tight">New Work Order</span>
           </button>
           <button
             onClick={() => onQuickAction('new-expense')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-medium text-sm border border-slate-700 transition cursor-pointer"
+            className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 active:scale-[0.99] text-white font-semibold text-xs sm:text-sm border border-slate-700 transition cursor-pointer"
           >
-            <Receipt className="w-4 h-4 text-amber-400" /> Add Expense
+            <span className="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
+              <Receipt className="w-4 h-4" />
+            </span>
+            <span className="text-left leading-tight">Add Expense</span>
           </button>
         </div>
       </div>

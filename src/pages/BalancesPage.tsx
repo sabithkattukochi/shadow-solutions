@@ -225,7 +225,75 @@ export const BalancesPage: React.FC<BalancesPageProps> = ({ settings, onOpenInvo
 
       {tab === 'customer' ? (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-          <div className="xl:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+          {/* Mobile Customer Pendings Cards */}
+          <div className="md:hidden space-y-3">
+            {visibleInvoices.length === 0 ? (
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-500">
+                No pending customer balances!
+              </div>
+            ) : (
+              visibleInvoices.map((inv) => (
+                <div key={inv.id} className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <button
+                        onClick={() => onOpenInvoice(inv.id)}
+                        className="font-bold text-cyan-400 hover:underline cursor-pointer text-base"
+                      >
+                        {inv.invoice_number}
+                      </button>
+                      <div className="text-[11px] text-slate-500">
+                        {inv.due_date ? `Due: ${inv.due_date}` : inv.invoice_date}
+                      </div>
+                    </div>
+                    {inv.balance_due <= 0 && (
+                      <span className={`text-[11px] px-2.5 py-0.5 rounded-full border ${statusBadgeClass('Paid')}`}>
+                        Settled
+                      </span>
+                    )}
+                  </div>
+                  <div>
+                    <div className="font-semibold text-white text-sm">{inv.customer_name}</div>
+                    {inv.customer_phone && <div className="text-xs text-slate-400">{inv.customer_phone}</div>}
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80 text-xs">
+                    <div>
+                      <div className="text-[10px] text-slate-500">Total</div>
+                      <div className="font-semibold text-slate-200">{formatMoney(inv.grand_total, sym)}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] text-slate-500">Paid</div>
+                      <div className="font-semibold text-emerald-400">{formatMoney(inv.paid_amount, sym)}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] text-slate-500">Pending</div>
+                      <div className="font-bold text-rose-400">{formatMoney(inv.balance_due, sym)}</div>
+                    </div>
+                  </div>
+                  {inv.balance_due > 0 && (
+                    <button
+                      onClick={() => {
+                        setPayingInvoice(inv);
+                        setCustPayForm({
+                          amount: inv.balance_due,
+                          payment_date: todayISO(),
+                          payment_method: 'UPI',
+                          reference_no: '',
+                          notes: '',
+                        });
+                      }}
+                      className="w-full min-h-[42px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm cursor-pointer"
+                    >
+                      Receive Payment
+                    </button>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Customer Pendings Table */}
+          <div className="hidden md:block xl:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="bg-slate-950/70 text-slate-400 text-xs uppercase">
@@ -319,7 +387,79 @@ export const BalancesPage: React.FC<BalancesPageProps> = ({ settings, onOpenInvo
         </div>
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-          <div className="xl:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+          {/* Mobile Labour Pendings Cards */}
+          <div className="md:hidden space-y-3">
+            {visibleLabour.length === 0 ? (
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-500">
+                No pending labour payments.
+              </div>
+            ) : (
+              visibleLabour.map((lp) => (
+                <div key={lp.id} className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-bold text-white text-base">{lp.technician_name}</div>
+                      <div className="text-xs text-slate-400 line-clamp-2">
+                        {lp.work_number ? `${lp.work_number} • ` : ''}
+                        {lp.description}
+                      </div>
+                      {lp.due_date && <div className="text-[11px] text-slate-500 mt-0.5">Due: {lp.due_date}</div>}
+                    </div>
+                    <span className={`text-[11px] px-2.5 py-0.5 rounded-full border shrink-0 ${statusBadgeClass(lp.status)}`}>
+                      {lp.status}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80 text-xs">
+                    <div>
+                      <div className="text-[10px] text-slate-500">Total</div>
+                      <div className="font-semibold text-slate-200">{formatMoney(lp.total_amount, sym)}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] text-slate-500">Paid</div>
+                      <div className="font-semibold text-cyan-400">{formatMoney(lp.paid_amount, sym)}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] text-slate-500">Pending</div>
+                      <div className="font-bold text-amber-300">{formatMoney(lp.pending_amount, sym)}</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {lp.pending_amount > 0 && (
+                      <button
+                        onClick={() => {
+                          setPayingLabour(lp);
+                          setLabPayForm({
+                            amount: lp.pending_amount,
+                            payment_date: todayISO(),
+                            payment_method: 'UPI',
+                            notes: '',
+                            log_to_expenses: true,
+                          });
+                        }}
+                        className="flex-1 min-h-[42px] rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm cursor-pointer"
+                      >
+                        Pay Labour
+                      </button>
+                    )}
+                    <button
+                      onClick={async () => {
+                        if (confirm('Remove this labour payable entry?')) {
+                          await api.deleteLabourPayment(lp.id);
+                          load();
+                        }
+                      }}
+                      className="min-h-[42px] px-3.5 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-rose-400 inline-flex items-center justify-center gap-1.5 text-xs font-semibold cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" /> Delete
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Labour Pendings Table */}
+          <div className="hidden md:block xl:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="bg-slate-950/70 text-slate-400 text-xs uppercase">

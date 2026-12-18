@@ -115,8 +115,73 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ settings }) => {
         </select>
       </div>
 
-      {/* Table */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+      {/* Mobile Catalog Cards */}
+      <div className="md:hidden space-y-3">
+        {filtered.length === 0 ? (
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-500">
+            No matching catalog items found.
+          </div>
+        ) : (
+          filtered.map((it) => (
+            <div key={it.id} className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-semibold text-white text-sm">{it.name}</div>
+                  {it.model && <div className="text-xs text-cyan-400">Model: {it.model}</div>}
+                  {it.description && <div className="text-xs text-slate-500 line-clamp-2 mt-0.5">{it.description}</div>}
+                </div>
+                <span className="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 text-[11px] font-medium shrink-0">
+                  {it.category}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80 text-xs">
+                <div>
+                  <div className="text-[10px] text-slate-500">Sell Rate</div>
+                  <div className="font-bold text-white">{formatMoney(it.unit_price, sym)}</div>
+                </div>
+                <div>
+                  <div className="text-[10px] text-slate-500">Cost Price</div>
+                  <div className="font-medium text-slate-400">{formatMoney(it.cost_price, sym)}</div>
+                </div>
+                <div>
+                  <div className="text-[10px] text-slate-500">Unit</div>
+                  <div className="font-medium text-slate-300">{it.unit}</div>
+                </div>
+              </div>
+
+              {(it.default_warranty || it.default_guarantee) && (
+                <div className="text-xs text-slate-400">
+                  {it.default_warranty && <span>Warranty: {it.default_warranty}</span>}
+                  {it.default_warranty && it.default_guarantee && <span> • </span>}
+                  {it.default_guarantee && <span>Guarantee: {it.default_guarantee}</span>}
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => {
+                    setEditing(it);
+                    setModalOpen(true);
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-semibold cursor-pointer"
+                >
+                  <Edit2 className="w-4 h-4" /> Edit Item
+                </button>
+                <button
+                  onClick={() => handleDelete(it.id)}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl bg-slate-800 hover:bg-rose-500/20 text-rose-400 text-xs font-semibold cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" /> Delete
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Table */}
+      <div className="hidden md:block bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-950/70 text-slate-400 text-xs uppercase">
