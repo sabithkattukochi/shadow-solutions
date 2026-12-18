@@ -4,7 +4,6 @@ import type {
   Customer,
   DashboardData,
   Expense,
-  GalleryMedia,
   Invoice,
   LabourPayment,
   LabourTransaction,
@@ -55,7 +54,7 @@ export const api = {
 
   getCustomers: () => request<Customer[]>('/api/customers'),
   getCustomerDetail: (id: number) =>
-    request<{ customer: Customer; works: WorkOrder[]; invoices: Invoice[]; payments: any[]; media: GalleryMedia[] }>(
+    request<{ customer: Customer; works: WorkOrder[]; invoices: Invoice[]; payments: any[] }>(
       `/api/customers/${id}`
     ),
   createCustomer: (payload: Partial<Customer>) =>
@@ -122,12 +121,6 @@ export const api = {
     request<Expense>(`/api/expenses/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
   deleteExpense: (id: number) =>
     request<{ ok: boolean }>(`/api/expenses/${id}`, { method: 'DELETE' }),
-
-  getGallery: () => request<GalleryMedia[]>('/api/gallery'),
-  uploadGallery: (formData: FormData) =>
-    request<GalleryMedia[]>('/api/gallery', { method: 'POST', body: formData }),
-  deleteGalleryItem: (id: number) =>
-    request<{ ok: boolean }>(`/api/gallery/${id}`, { method: 'DELETE' }),
 
   getQuotations: () => request<Quotation[]>('/api/quotations'),
   getQuotation: (id: number) => request<Quotation>(`/api/quotations/${id}`),

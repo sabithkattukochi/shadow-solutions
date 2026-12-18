@@ -6,7 +6,6 @@ import {
   Edit2,
   Eye,
   FileText,
-  Image as ImageIcon,
   Plus,
   Printer,
   QrCode,
@@ -37,7 +36,6 @@ interface InvoicesPageProps {
   initialWorkForInvoice?: WorkOrder | null;
   startNewInvoice?: boolean;
   onConsumeTriggers?: () => void;
-  onUploadMediaForInvoice?: (invoice: Invoice) => void;
 }
 
 const emptyLineItem = (): InvoiceItem => ({
@@ -61,7 +59,6 @@ export const InvoicesPage: React.FC<InvoicesPageProps> = ({
   initialWorkForInvoice,
   startNewInvoice,
   onConsumeTriggers,
-  onUploadMediaForInvoice,
 }) => {
   const sym = settings.currency_symbol || '₹';
   const [invoices, setInvoices] = useState<Invoice[]>([]);
@@ -626,14 +623,6 @@ export const InvoicesPage: React.FC<InvoicesPageProps> = ({
               >
                 <Receipt className="w-4 h-4" /> Log Material Cost
               </button>
-              {onUploadMediaForInvoice && (
-                <button
-                  onClick={() => onUploadMediaForInvoice(viewingInvoice)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-semibold border border-slate-700 cursor-pointer"
-                >
-                  <ImageIcon className="w-4 h-4" /> Upload Site Media
-                </button>
-              )}
               <button
                 onClick={() => openEditBuilder(viewingInvoice.id, false)}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700 cursor-pointer"
@@ -651,7 +640,7 @@ export const InvoicesPage: React.FC<InvoicesPageProps> = ({
 
           <InvoicePrintView invoice={viewingInvoice} settings={settings} />
 
-          {/* Connected Payment History & Linked Gallery (non-print) */}
+          {/* Connected Payment History & Expenses (non-print) */}
           <div className="no-print max-w-4xl mx-auto mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
               <h3 className="text-sm font-bold text-white mb-2">Customer Payment History</h3>
@@ -675,10 +664,10 @@ export const InvoicesPage: React.FC<InvoicesPageProps> = ({
 
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
               <h3 className="text-sm font-bold text-white mb-2">
-                Connected Expenses ({(viewingInvoice.expenses || []).length}) &amp; Site Media ({(viewingInvoice.media || []).length})
+                Connected Expenses ({(viewingInvoice.expenses || []).length})
               </h3>
-              {(viewingInvoice.expenses || []).length === 0 && (viewingInvoice.media || []).length === 0 ? (
-                <p className="text-xs text-slate-500">No expenses or site media linked yet.</p>
+              {(viewingInvoice.expenses || []).length === 0 ? (
+                <p className="text-xs text-slate-500">No expenses linked yet.</p>
               ) : (
                 <div className="space-y-2 text-xs">
                   {(viewingInvoice.expenses || []).map((ex) => (
@@ -687,21 +676,6 @@ export const InvoicesPage: React.FC<InvoicesPageProps> = ({
                       <span className="text-amber-300 font-semibold">{formatMoney(ex.amount, sym)}</span>
                     </div>
                   ))}
-                  {(viewingInvoice.media || []).length > 0 && (
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      {(viewingInvoice.media || []).map((m) => (
-                        <a
-                          key={m.id}
-                          href={m.file_path}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="px-2 py-1 rounded bg-slate-800 text-cyan-300 hover:underline"
-                        >
-                          {m.media_type === 'video' ? '🎥' : '📷'} {m.title}
-                        </a>
-                      ))}
-                    </div>
-                  )}
                 </div>
               )}
             </div>

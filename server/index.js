@@ -40,22 +40,9 @@ const brandingDiskStorage = multer.diskStorage({
   },
 });
 
-const galleryDiskStorage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, path.join(UPLOADS_DIR, 'gallery')),
-  filename: (_req, file, cb) => {
-    const safeName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
-    cb(null, `${Date.now()}-${safeName}`);
-  },
-});
-
 const uploadBranding = multer({
   storage: HAS_BLOB_STORAGE ? multer.memoryStorage() : brandingDiskStorage,
   limits: { fileSize: 10 * 1024 * 1024 },
-});
-
-const uploadGallery = multer({
-  storage: HAS_BLOB_STORAGE ? multer.memoryStorage() : galleryDiskStorage,
-  limits: { fileSize: 150 * 1024 * 1024 },
 });
 
 async function persistUploadedFile(file, folder, prefix = '') {
@@ -293,7 +280,6 @@ app.get('/api/dashboard', async (_req, res) => {
     `);
 
     const customerCount = (await db.queryGet('SELECT COUNT(*) as cnt FROM customers')).cnt;
-    const galleryCount = (await db.queryGet('SELECT COUNT(*) as cnt FROM gallery_media')).cnt;
 
     const allInvoicesForMonthly = await db.queryAll('SELECT invoice_date, grand_total, paid_amount FROM invoices');
     const allExpensesForMonthly = await db.queryAll('SELECT expense_date, category, amount FROM expenses');
@@ -306,7 +292,6 @@ app.get('/api/dashboard', async (_req, res) => {
       expenseStats,
       netProfit: Number(((Number(invoiceStats.total_revenue) || 0) - (Number(expenseStats.total_expenses) || 0)).toFixed(2)),
       customerCount,
-      galleryCount,
       expensesByCategory,
       recentInvoices,
       activeWorks,
@@ -509,8 +494,7 @@ app.get('/api/customers', async (_req, res) => {
         (SELECT COUNT(*) FROM invoices i WHERE i.customer_id = c.id) as invoices_count,
         (SELECT COALESCE(SUM(i.grand_total), 0) FROM invoices i WHERE i.customer_id = c.id) as total_billed,
         (SELECT COALESCE(SUM(i.paid_amount), 0) FROM invoices i WHERE i.customer_id = c.id) as total_paid,
-        (SELECT COALESCE(SUM(i.balance_due), 0) FROM invoices i WHERE i.customer_id = c.id) as pending_balance,
-        (SELECT COUNT(*) FROM gallery_media g WHERE g.customer_id = c.id) as media_count
+        (SELECT COALESCE(SUM(i.balance_due), 0) FROM invoices i WHERE i.customer_id = c.id) as pending_balance
       FROM customers c
       ORDER BY c.id DESC
     `);
@@ -534,8 +518,7 @@ app.get('/api/customers/:id', async (req, res) => {
        ORDER BY cp.payment_date DESC, cp.id DESC`,
       [req.params.id]
     );
-    const media = await db.queryAll('SELECT * FROM gallery_media WHERE customer_id = ? ORDER BY uploaded_at DESC, id DESC', [req.params.id]);
-    res.json({ customer, works, invoices, payments, media });
+    res.json({ customer, works, invoices, payments });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -613,8 +596,7 @@ app.get('/api/works', async (_req, res) => {
         (SELECT i.id FROM invoices i WHERE i.work_id = w.id ORDER BY i.id DESC LIMIT 1) as invoice_id,
         (SELECT i.invoice_number FROM invoices i WHERE i.work_id = w.id ORDER BY i.id DESC LIMIT 1) as invoice_number,
         (SELECT COALESCE(SUM(e.amount), 0) FROM expenses e WHERE e.work_id = w.id) as total_expenses,
-        (SELECT COALESCE(SUM(lp.pending_amount), 0) FROM labour_payments lp WHERE lp.work_id = w.id) as labour_pending,
-        (SELECT COUNT(*) FROM gallery_media g WHERE g.work_id = w.id) as media_count
+        (SELECT COALESCE(SUM(lp.pending_amount), 0) FROM labour_payments lp WHERE lp.work_id = w.id) as labour_pending
       FROM works w
       JOIN customers c ON c.id = w.customer_id
       ORDER BY w.order_date DESC, w.id DESC
@@ -781,10 +763,9 @@ async function getFullInvoice(id, conn = db) {
   const items = await conn.queryAll('SELECT * FROM invoice_items WHERE invoice_id = ? ORDER BY id ASC', [id]);
   const payments = await conn.queryAll('SELECT * FROM customer_payments WHERE invoice_id = ? ORDER BY payment_date DESC, id DESC', [id]);
   const expenses = await conn.queryAll('SELECT * FROM expenses WHERE invoice_id = ? ORDER BY expense_date DESC, id DESC', [id]);
-  const media = await conn.queryAll('SELECT * FROM gallery_media WHERE invoice_id = ? ORDER BY uploaded_at DESC, id DESC', [id]);
   const labourPayments = await conn.queryAll('SELECT * FROM labour_payments WHERE invoice_id = ? ORDER BY id DESC', [id]);
 
-  return { ...invoice, items, payments, expenses, media, labourPayments };
+  return { ...invoice, items, payments, expenses, labourPayments };
 }
 
 app.get('/api/invoices', async (_req, res) => {
@@ -1517,80 +1498,6 @@ app.put('/api/expenses/:id', async (req, res) => {
 app.delete('/api/expenses/:id', async (req, res) => {
   try {
     await db.execute('DELETE FROM expenses WHERE id = ?', [req.params.id]);
-    res.json({ ok: true });
-  } catch (err) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-// ---------- GALLERY (IMAGES & VIDEOS) ----------
-app.get('/api/gallery', async (_req, res) => {
-  try {
-    const rows = await db.queryAll(`
-      SELECT
-        g.*,
-        c.name as customer_name,
-        w.work_number,
-        w.title as work_title,
-        i.invoice_number
-      FROM gallery_media g
-      LEFT JOIN customers c ON c.id = g.customer_id
-      LEFT JOIN works w ON w.id = g.work_id
-      LEFT JOIN invoices i ON i.id = g.invoice_id
-      ORDER BY g.uploaded_at DESC, g.id DESC
-    `);
-    res.json(rows);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-app.post('/api/gallery', uploadGallery.array('files', 20), async (req, res) => {
-  try {
-    const files = req.files || [];
-    if (files.length === 0) return res.status(400).json({ error: 'Please select at least one image or video file.' });
-
-    const { customer_id, work_id, invoice_id, title, stage, notes } = req.body;
-    const inserted = [];
-
-    for (const file of files) {
-      const isVideo = file.mimetype.startsWith('video/') || /\.(mp4|mov|webm|mkv|avi)$/i.test(file.originalname);
-      const mediaType = isVideo ? 'video' : 'image';
-      const filePath = await persistUploadedFile(file, 'gallery');
-      const itemTitle = title?.trim()
-        ? (files.length > 1 ? `${title.trim()} (${file.originalname})` : title.trim())
-        : file.originalname;
-
-      const info = await db.execute(
-        `INSERT INTO gallery_media (customer_id, work_id, invoice_id, title, stage, media_type, file_path, file_name, file_size, notes)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          customer_id ? Number(customer_id) : null,
-          work_id ? Number(work_id) : null,
-          invoice_id ? Number(invoice_id) : null,
-          itemTitle,
-          stage || 'Completed Setup',
-          mediaType,
-          filePath,
-          file.originalname,
-          file.size,
-          notes ?? '',
-        ]
-      );
-      inserted.push(await db.queryGet('SELECT * FROM gallery_media WHERE id = ?', [info.lastInsertRowid]));
-    }
-
-    res.status(201).json(inserted);
-  } catch (err) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-app.delete('/api/gallery/:id', async (req, res) => {
-  try {
-    const row = await db.queryGet('SELECT file_path FROM gallery_media WHERE id = ?', [req.params.id]);
-    if (row?.file_path) await safeDeleteStoredFile(row.file_path);
-    await db.execute('DELETE FROM gallery_media WHERE id = ?', [req.params.id]);
     res.json({ ok: true });
   } catch (err) {
     res.status(400).json({ error: err.message });

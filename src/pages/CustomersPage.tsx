@@ -83,7 +83,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({ settings, onOpenIn
             <Users className="w-5 h-5 text-cyan-400" /> Customers &amp; Site Accounts
           </h1>
           <p className="text-sm text-slate-400">
-            View customer profiles connected to their Work Orders, Invoices, Payment History, Pending Balances, and Site Gallery.
+            View customer profiles connected to their Work Orders, Invoices, Payment History, and Pending Balances.
           </p>
         </div>
         <button
@@ -172,7 +172,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({ settings, onOpenIn
               <div className="text-right">
                 <div className="text-slate-500 text-[10px]">Records</div>
                 <div className="text-slate-300">
-                  {c.works_count}W • {c.invoices_count}I • {c.media_count}M
+                  {c.works_count}W • {c.invoices_count}I
                 </div>
               </div>
             </div>
@@ -340,30 +340,6 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({ settings, onOpenIn
                 </div>
               </div>
             </div>
-
-            {detail.media.length > 0 && (
-              <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-4">
-                <h4 className="font-bold text-white mb-2">Site Photos &amp; Videos ({detail.media.length})</h4>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {detail.media.map((m: any) => (
-                    <a
-                      key={m.id}
-                      href={m.file_path}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="rounded-lg overflow-hidden border border-slate-800 bg-slate-900 block"
-                    >
-                      {m.media_type === 'video' ? (
-                        <video src={m.file_path} className="w-full h-24 object-cover" />
-                      ) : (
-                        <img src={m.file_path} alt={m.title} className="w-full h-24 object-cover" />
-                      )}
-                      <div className="p-1.5 text-[11px] text-slate-300 truncate">{m.title}</div>
-                    </a>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         )}
       </Modal>

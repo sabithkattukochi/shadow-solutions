@@ -4,7 +4,6 @@ import {
   Building2,
   ClipboardList,
   FileText,
-  Image as ImageIcon,
   LayoutDashboard,
   Menu,
   Package,
@@ -20,13 +19,12 @@ import { CatalogPage } from './pages/CatalogPage';
 import { CustomersPage } from './pages/CustomersPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ExpensesPage } from './pages/ExpensesPage';
-import { GalleryPage } from './pages/GalleryPage';
 import { InvoicesPage } from './pages/InvoicesPage';
 import { QuotationsPage } from './pages/QuotationsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { WarrantiesPage } from './pages/WarrantiesPage';
 import { WorksPage } from './pages/WorksPage';
-import type { CompanySettings, Invoice, NavTab, WorkOrder } from './types';
+import type { CompanySettings, NavTab, WorkOrder } from './types';
 
 const NAV_ITEMS: { id: NavTab; label: string; icon: React.FC<{ className?: string }> }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -36,7 +34,6 @@ const NAV_ITEMS: { id: NavTab; label: string; icon: React.FC<{ className?: strin
   { id: 'balances', label: 'Balance & Pendings', icon: Wallet },
   { id: 'expenses', label: 'Expenses & P&L', icon: Receipt },
   { id: 'warranties', label: 'Warranties & Systems', icon: ShieldCheck },
-  { id: 'gallery', label: 'Site Gallery', icon: ImageIcon },
   { id: 'customers', label: 'Customers', icon: Users },
   { id: 'catalog', label: 'CCTV Catalog', icon: Package },
   { id: 'settings', label: 'Logo, QR & Settings', icon: Building2 },
@@ -54,12 +51,6 @@ export function App() {
   const [startNewWork, setStartNewWork] = useState(false);
   const [expenseWorkId, setExpenseWorkId] = useState<number | null>(null);
   const [startNewExpense, setStartNewExpense] = useState(false);
-  const [galleryPrefill, setGalleryPrefill] = useState<{
-    customer_id?: number;
-    work_id?: number;
-    invoice_id?: number;
-  } | null>(null);
-  const [startGalleryUpload, setStartGalleryUpload] = useState(false);
 
   useEffect(() => {
     api.getSettings().then(setSettings);
@@ -83,7 +74,7 @@ export function App() {
     navigate('invoices');
   };
 
-  const handleQuickAction = (action: 'new-invoice' | 'new-work' | 'new-expense' | 'upload-media') => {
+  const handleQuickAction = (action: 'new-invoice' | 'new-work' | 'new-expense') => {
     if (action === 'new-invoice') {
       setStartNewInvoice(true);
       navigate('invoices');
@@ -93,9 +84,6 @@ export function App() {
     } else if (action === 'new-expense') {
       setStartNewExpense(true);
       navigate('expenses');
-    } else if (action === 'upload-media') {
-      setStartGalleryUpload(true);
-      navigate('gallery');
     }
   };
 
@@ -218,14 +206,6 @@ export function App() {
                 setWorkForInvoice(null);
                 setStartNewInvoice(false);
               }}
-              onUploadMediaForInvoice={(inv: Invoice) => {
-                setGalleryPrefill({
-                  customer_id: inv.customer_id,
-                  work_id: inv.work_id || undefined,
-                  invoice_id: inv.id,
-                });
-                navigate('gallery');
-              }}
             />
           )}
 
@@ -242,10 +222,6 @@ export function App() {
               onAddExpenseForWork={(w) => {
                 setExpenseWorkId(w.id);
                 navigate('expenses');
-              }}
-              onUploadMediaForWork={(w) => {
-                setGalleryPrefill({ customer_id: w.customer_id, work_id: w.id });
-                navigate('gallery');
               }}
             />
           )}
@@ -265,17 +241,6 @@ export function App() {
           )}
 
           {tab === 'warranties' && <WarrantiesPage onOpenInvoice={handleOpenInvoice} />}
-
-          {tab === 'gallery' && (
-            <GalleryPage
-              initialPrefill={galleryPrefill}
-              startUpload={startGalleryUpload}
-              onConsumeTriggers={() => {
-                setGalleryPrefill(null);
-                setStartGalleryUpload(false);
-              }}
-            />
-          )}
 
           {tab === 'customers' && <CustomersPage settings={settings} onOpenInvoice={handleOpenInvoice} />}
 

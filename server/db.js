@@ -31,7 +31,6 @@ if (!IS_POSTGRES || !process.env.BLOB_READ_WRITE_TOKEN) {
     DATA_DIR,
     UPLOADS_DIR,
     path.join(UPLOADS_DIR, 'branding'),
-    path.join(UPLOADS_DIR, 'gallery'),
   ]) {
     fs.mkdirSync(dir, { recursive: true });
   }
@@ -373,21 +372,6 @@ function buildSchemaSql(isPg) {
       created_at TIMESTAMP DEFAULT ${NOW}
     );
 
-    CREATE TABLE IF NOT EXISTS gallery_media (
-      id ${PK},
-      customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL,
-      work_id INTEGER REFERENCES works(id) ON DELETE SET NULL,
-      invoice_id INTEGER REFERENCES invoices(id) ON DELETE SET NULL,
-      title TEXT NOT NULL,
-      stage TEXT DEFAULT 'Completed Setup',
-      media_type TEXT NOT NULL,
-      file_path TEXT NOT NULL,
-      file_name TEXT NOT NULL,
-      file_size INTEGER DEFAULT 0,
-      notes TEXT DEFAULT '',
-      uploaded_at TIMESTAMP DEFAULT ${NOW}
-    );
-
     CREATE TABLE IF NOT EXISTS quotations (
       id ${PK},
       quotation_number TEXT UNIQUE NOT NULL,
@@ -436,6 +420,7 @@ function buildSchemaSql(isPg) {
 async function runMigrations() {
   if (IS_POSTGRES) {
     await db.execRaw(`
+      DROP TABLE IF EXISTS gallery_media;
       ALTER TABLE company_settings ADD COLUMN IF NOT EXISTS quotation_prefix TEXT NOT NULL DEFAULT 'SS-QTN-';
       ALTER TABLE invoices ADD COLUMN IF NOT EXISTS show_warranty INTEGER NOT NULL DEFAULT 1;
       ALTER TABLE invoices ADD COLUMN IF NOT EXISTS show_work_completed INTEGER NOT NULL DEFAULT 1;
@@ -484,6 +469,7 @@ async function runMigrations() {
   if (!qItemCols.includes('cable_end')) {
     await db.execRaw('ALTER TABLE quotation_items ADD COLUMN cable_end REAL DEFAULT NULL;');
   }
+  await db.execRaw('DROP TABLE IF EXISTS gallery_media;');
 }
 
 async function seedInitialData() {

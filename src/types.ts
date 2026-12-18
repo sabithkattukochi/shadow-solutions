@@ -6,7 +6,6 @@ export type NavTab =
   | 'balances'
   | 'expenses'
   | 'warranties'
-  | 'gallery'
   | 'customers'
   | 'catalog'
   | 'settings';
@@ -39,14 +38,6 @@ export const WORK_STATUSES = [
   'In Progress',
   'Completed',
   'Cancelled',
-] as const;
-
-export const GALLERY_STAGES = [
-  'Before Installation',
-  'During Cabling',
-  'Completed Setup',
-  'Camera View',
-  'Other',
 ] as const;
 
 export interface CompanySettings {
@@ -102,7 +93,6 @@ export interface Customer {
   total_billed?: number;
   total_paid?: number;
   pending_balance?: number;
-  media_count?: number;
 }
 
 export interface WorkOrder {
@@ -130,7 +120,6 @@ export interface WorkOrder {
   invoice_number?: string | null;
   total_expenses?: number;
   labour_pending?: number;
-  media_count?: number;
 }
 
 export interface InvoiceItem {
@@ -209,7 +198,6 @@ export interface Invoice {
   items?: InvoiceItem[];
   payments?: CustomerPayment[];
   expenses?: Expense[];
-  media?: GalleryMedia[];
   labourPayments?: LabourPayment[];
 }
 
@@ -255,25 +243,6 @@ export interface Expense {
   paid_to: string;
   payment_method: string;
   notes: string;
-  work_number?: string;
-  work_title?: string;
-  invoice_number?: string;
-}
-
-export interface GalleryMedia {
-  id: number;
-  customer_id: number | null;
-  work_id: number | null;
-  invoice_id: number | null;
-  title: string;
-  stage: string;
-  media_type: 'image' | 'video';
-  file_path: string;
-  file_name: string;
-  file_size: number;
-  notes: string;
-  uploaded_at: string;
-  customer_name?: string;
   work_number?: string;
   work_title?: string;
   invoice_number?: string;
@@ -383,7 +352,6 @@ export interface DashboardData {
   };
   netProfit: number;
   customerCount: number;
-  galleryCount: number;
   expensesByCategory: { category: string; total: number; count: number }[];
   recentInvoices: Invoice[];
   activeWorks: WorkOrder[];

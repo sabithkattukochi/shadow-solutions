@@ -9,7 +9,6 @@ import {
   Database,
   FileText,
   HardHat,
-  Image as ImageIcon,
   Plus,
   Receipt,
   TrendingUp,
@@ -22,7 +21,7 @@ import { formatMoney, statusBadgeClass } from '../utils';
 interface DashboardPageProps {
   settings: CompanySettings;
   onNavigate: (tab: NavTab) => void;
-  onQuickAction: (action: 'new-invoice' | 'new-work' | 'new-expense' | 'upload-media') => void;
+  onQuickAction: (action: 'new-invoice' | 'new-work' | 'new-expense') => void;
   onOpenInvoice: (id: number) => void;
 }
 
@@ -63,7 +62,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             {settings.company_name} Operations Hub
           </h1>
           <p className="text-sm text-slate-400 mt-1">
-            Connected CCTV invoicing, site work orders, warranties, pending customer &amp; labour balances, expenses, and site media.
+            Connected CCTV invoicing, quotations, site work orders, warranties, pending customer &amp; labour balances, and monthly P&amp;L.
           </p>
           {data.storageInfo && (
             <div className="mt-2 inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full border bg-slate-950/70 border-slate-700 text-slate-300">
@@ -99,12 +98,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-medium text-sm border border-slate-700 transition cursor-pointer"
           >
             <Receipt className="w-4 h-4 text-amber-400" /> Add Expense
-          </button>
-          <button
-            onClick={() => onQuickAction('upload-media')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-medium text-sm border border-slate-700 transition cursor-pointer"
-          >
-            <ImageIcon className="w-4 h-4 text-emerald-400" /> Upload Media
           </button>
         </div>
       </div>
@@ -291,12 +284,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 </div>
               </button>
               <button
-                onClick={() => onNavigate('gallery')}
+                onClick={() => onNavigate('quotations')}
                 className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 hover:border-emerald-500/40 text-left transition cursor-pointer"
               >
-                <div className="text-slate-400">Site Gallery</div>
-                <div className="text-base font-bold text-emerald-300 mt-0.5">
-                  {data.galleryCount} Files
+                <div className="text-slate-400">Quotations</div>
+                <div className="text-sm font-semibold text-emerald-300 mt-0.5">
+                  Create Estimate
                 </div>
               </button>
               <button

@@ -4,7 +4,6 @@ import {
   Calendar,
   Edit2,
   FileText,
-  Image as ImageIcon,
   MapPin,
   Plus,
   Receipt,
@@ -24,7 +23,6 @@ interface WorksPageProps {
   onCreateInvoiceFromWork: (work: WorkOrder) => void;
   onOpenInvoice: (invoiceId: number) => void;
   onAddExpenseForWork: (work: WorkOrder) => void;
-  onUploadMediaForWork: (work: WorkOrder) => void;
 }
 
 const emptyWork = (): Partial<WorkOrder> => ({
@@ -52,7 +50,6 @@ export const WorksPage: React.FC<WorksPageProps> = ({
   onCreateInvoiceFromWork,
   onOpenInvoice,
   onAddExpenseForWork,
-  onUploadMediaForWork,
 }) => {
   const sym = settings.currency_symbol || '₹';
   const [works, setWorks] = useState<WorkOrder[]>([]);
@@ -137,7 +134,7 @@ export const WorksPage: React.FC<WorksPageProps> = ({
             <Briefcase className="w-5 h-5 text-cyan-400" /> New Works &amp; Installation Orders
           </h1>
           <p className="text-sm text-slate-400">
-            Track new works with location, customer, order details &amp; dates — directly connected to Invoices, Labour, Expenses &amp; Gallery.
+            Track new works with location, customer, order details &amp; dates — directly connected to Invoices, Labour &amp; Expenses.
           </p>
         </div>
         <button
@@ -289,12 +286,6 @@ export const WorksPage: React.FC<WorksPageProps> = ({
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-medium cursor-pointer"
                 >
                   <Receipt className="w-3.5 h-3.5" /> Expense
-                </button>
-                <button
-                  onClick={() => onUploadMediaForWork(w)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-medium cursor-pointer"
-                >
-                  <ImageIcon className="w-3.5 h-3.5" /> Media ({w.media_count || 0})
                 </button>
               </div>
             </div>
