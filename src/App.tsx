@@ -43,6 +43,7 @@ export function App() {
   const [tab, setTab] = useState<NavTab>('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [settings, setSettings] = useState<CompanySettings | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Cross-module navigation triggers
   const [openInvoiceId, setOpenInvoiceId] = useState<number | null>(null);
@@ -52,14 +53,35 @@ export function App() {
   const [expenseWorkId, setExpenseWorkId] = useState<number | null>(null);
   const [startNewExpense, setStartNewExpense] = useState(false);
 
+  const loadInitialSettings = () => {
+    setLoadError(null);
+    api
+      .getSettings()
+      .then(setSettings)
+      .catch((err: any) => setLoadError(err?.message || 'Failed to connect to server'));
+  };
+
   useEffect(() => {
-    api.getSettings().then(setSettings);
+    loadInitialSettings();
   }, []);
 
   if (!settings) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400 text-sm">
-        Loading Shadow Solutions System...
+      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center gap-3 p-4 text-center">
+        {loadError ? (
+          <div className="max-w-md bg-slate-900 border border-rose-500/40 rounded-2xl p-5 space-y-3">
+            <div className="text-sm font-bold text-rose-400">Unable to load Shadow Solutions</div>
+            <div className="text-xs text-slate-300">{loadError}</div>
+            <button
+              onClick={loadInitialSettings}
+              className="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs cursor-pointer"
+            >
+              Retry Connection
+            </button>
+          </div>
+        ) : (
+          <div className="text-slate-400 text-sm">Loading Shadow Solutions System...</div>
+        )}
       </div>
     );
   }

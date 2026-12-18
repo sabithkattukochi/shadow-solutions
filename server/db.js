@@ -12,6 +12,7 @@ const IS_VERCEL = Boolean(process.env.VERCEL);
 
 export const POSTGRES_CONNECTION_STRING =
   process.env.DATABASE_URL_POOLED ||
+  process.env.POSTGRES_PRISMA_URL ||
   process.env.POSTGRES_URL ||
   process.env.DATABASE_URL ||
   '';
@@ -63,6 +64,19 @@ function toPgPlaceholders(sql) {
 let sqliteDb = null;
 let pgPool = null;
 
+function sanitizePgConnectionString(raw) {
+  try {
+    const u = new URL(raw);
+    u.searchParams.delete('sslmode');
+    u.searchParams.delete('sslrootcert');
+    u.searchParams.delete('sslcert');
+    u.searchParams.delete('sslkey');
+    return u.toString();
+  } catch {
+    return raw.replace(/([?&])sslmode=[^&]*(&|$)/gi, '$1').replace(/[?&]$/, '');
+  }
+}
+
 async function getBackend() {
   if (IS_POSTGRES) {
     if (!pgPool) {
@@ -72,7 +86,7 @@ async function getBackend() {
         POSTGRES_CONNECTION_STRING.includes('localhost') ||
         POSTGRES_CONNECTION_STRING.includes('127.0.0.1');
       pgPool = new pg.Pool({
-        connectionString: POSTGRES_CONNECTION_STRING,
+        connectionString: sanitizePgConnectionString(POSTGRES_CONNECTION_STRING),
         ssl: isLocal ? false : { rejectUnauthorized: false },
       });
       attachDatabasePool(pgPool);
