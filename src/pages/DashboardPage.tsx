@@ -6,6 +6,7 @@ import {
   Camera,
   CheckCircle2,
   CreditCard,
+  Database,
   FileText,
   HardHat,
   Image as ImageIcon,
@@ -64,6 +65,21 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           <p className="text-sm text-slate-400 mt-1">
             Connected CCTV invoicing, site work orders, warranties, pending customer &amp; labour balances, expenses, and site media.
           </p>
+          {data.storageInfo && (
+            <div className="mt-2 inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full border bg-slate-950/70 border-slate-700 text-slate-300">
+              <Database className="w-3 h-3 text-cyan-400" />
+              <span>
+                {data.storageInfo.database === 'cloud-postgres'
+                  ? 'Cloud Postgres Connected'
+                  : data.storageInfo.persistent
+                  ? 'Local SQLite Storage'
+                  : 'Temporary /tmp Storage (Connect Postgres on Vercel to persist)'}
+              </span>
+              {data.storageInfo.media === 'vercel-blob' && (
+                <span className="text-emerald-400">• Blob Media Active</span>
+              )}
+            </div>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
           <button
@@ -303,6 +319,49 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Monthly Profit & Expense Snapshot */}
+      {data.monthlySummary && data.monthlySummary.length > 0 && (
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="font-bold text-white flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-emerald-400" /> Monthly Profit &amp; Expense Summary
+            </h2>
+            <button
+              onClick={() => onNavigate('expenses')}
+              className="text-xs text-cyan-400 hover:text-cyan-300 flex items-center gap-1 cursor-pointer"
+            >
+              Full Monthly Tracker <ArrowUpRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {data.monthlySummary.slice(0, 4).map((m) => (
+              <div
+                key={m.month}
+                onClick={() => onNavigate('expenses')}
+                className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 hover:border-cyan-500/40 cursor-pointer transition"
+              >
+                <div className="text-xs font-bold text-white">{m.month}</div>
+                <div className="flex justify-between text-xs mt-2">
+                  <span className="text-slate-400">Revenue</span>
+                  <span className="text-cyan-400 font-semibold">{formatMoney(m.invoiced_total, sym)}</span>
+                </div>
+                <div className="flex justify-between text-xs mt-0.5">
+                  <span className="text-slate-400">Expenses</span>
+                  <span className="text-amber-300 font-semibold">{formatMoney(m.expense_total, sym)}</span>
+                </div>
+                <div className="flex justify-between text-xs mt-1.5 pt-1.5 border-t border-slate-800 font-bold">
+                  <span className="text-slate-300">Net Profit</span>
+                  <span className={m.net_profit >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                    {m.net_profit >= 0 ? '+' : ''}
+                    {formatMoney(m.net_profit, sym)}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Active & Recent Works */}
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5">

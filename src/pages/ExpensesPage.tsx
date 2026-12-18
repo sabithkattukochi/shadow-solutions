@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Edit2, Plus, Receipt, Search, Trash2, TrendingUp } from 'lucide-react';
+import { Calendar, Download, Edit2, Plus, Receipt, Search, Trash2, TrendingUp } from 'lucide-react';
 import { api } from '../api';
 import { Modal } from '../components/Modal';
 import {
@@ -7,6 +7,7 @@ import {
   type CompanySettings,
   type Expense,
   type Invoice,
+  type MonthlySummaryRow,
   type WorkOrder,
 } from '../types';
 import { formatMoney, todayISO } from '../utils';
@@ -38,11 +39,12 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({
 }) => {
   const sym = settings.currency_symbol || '₹';
   const [expenses, setExpenses] = useState<Expense[]>([]);
-  const [summaryByCat, setSummaryByCat] = useState<{ category: string; total: number; count: number }[]>([]);
   const [jobProfitability, setJobProfitability] = useState<any[]>([]);
+  const [monthlySummary, setMonthlySummary] = useState<MonthlySummaryRow[]>([]);
   const [works, setWorks] = useState<WorkOrder[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
 
+  const [monthFilter, setMonthFilter] = useState('All');
   const [catFilter, setCatFilter] = useState('All');
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
@@ -51,8 +53,8 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({
   const load = async () => {
     const [expData, w, inv] = await Promise.all([api.getExpenses(), api.getWorks(), api.getInvoices()]);
     setExpenses(expData.expenses);
-    setSummaryByCat(expData.summaryByCategory);
     setJobProfitability(expData.jobProfitability);
+    setMonthlySummary(expData.monthlySummary || []);
     setWorks(w);
     setInvoices(inv);
   };
@@ -73,10 +75,53 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({
     }
   }, [initialWorkId, startNewExpense]);
 
-  const totalExpenses = useMemo(() => expenses.reduce((s, e) => s + (e.amount || 0), 0), [expenses]);
+  const availableMonths = useMemo(() => {
+    const set = new Set<string>(monthlySummary.map((m) => m.month));
+    return Array.from(set).sort((a, b) => b.localeCompare(a));
+  }, [monthlySummary]);
+
+  const monthFilteredExpenses = useMemo(() => {
+    if (monthFilter === 'All') return expenses;
+    return expenses.filter((e) => (e.expense_date || '').startsWith(monthFilter));
+  }, [expenses, monthFilter]);
+
+  const totalExpenses = useMemo(
+    () => monthFilteredExpenses.reduce((s, e) => s + (e.amount || 0), 0),
+    [monthFilteredExpenses]
+  );
+
+  const selectedMonthStats = useMemo(() => {
+    if (monthFilter === 'All') {
+      return monthlySummary.reduce(
+        (acc, m) => ({
+          invoiced_total: acc.invoiced_total + m.invoiced_total,
+          collected_total: acc.collected_total + m.collected_total,
+          expense_total: acc.expense_total + m.expense_total,
+          net_profit: acc.net_profit + m.net_profit,
+        }),
+        { invoiced_total: 0, collected_total: 0, expense_total: 0, net_profit: 0 }
+      );
+    }
+    return (
+      monthlySummary.find((m) => m.month === monthFilter) || {
+        invoiced_total: 0,
+        collected_total: 0,
+        expense_total: 0,
+        net_profit: 0,
+      }
+    );
+  }, [monthlySummary, monthFilter]);
+
+  const categoryTotals = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const ex of monthFilteredExpenses) {
+      map[ex.category] = (map[ex.category] || 0) + (ex.amount || 0);
+    }
+    return map;
+  }, [monthFilteredExpenses]);
 
   const filtered = useMemo(() => {
-    return expenses.filter((e) => {
+    return monthFilteredExpenses.filter((e) => {
       const matchCat = catFilter === 'All' || e.category === catFilter;
       const q = search.trim().toLowerCase();
       const matchQ =
@@ -87,7 +132,52 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({
         (e.invoice_number || '').toLowerCase().includes(q);
       return matchCat && matchQ;
     });
-  }, [expenses, catFilter, search]);
+  }, [monthFilteredExpenses, catFilter, search]);
+
+  const formatMonthLabel = (ym: string) => {
+    const [y, m] = ym.split('-');
+    const dt = new Date(Number(y), Number(m) - 1, 1);
+    return Number.isNaN(dt.getTime())
+      ? ym
+      : dt.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+  };
+
+  const handleExportMonthlyCsv = () => {
+    const headers = [
+      'Month',
+      'Invoices',
+      'Invoiced Revenue',
+      'Collected',
+      'Used/Installed Items',
+      'Labour Charge',
+      'Travel',
+      'Food',
+      'Other',
+      'Total Expenses',
+      'Net Profit',
+    ];
+    const rows = monthlySummary.map((m) => [
+      m.month,
+      m.invoice_count,
+      m.invoiced_total,
+      m.collected_total,
+      m.items_cost,
+      m.labour_cost,
+      m.travel_cost,
+      m.food_cost,
+      m.other_cost,
+      m.expense_total,
+      m.net_profit,
+    ]);
+    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `shadow-solutions-monthly-profit-${todayISO()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -112,21 +202,177 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-white flex items-center gap-2">
-            <Receipt className="w-5 h-5 text-cyan-400" /> Expenses &amp; Job Costing
+            <Receipt className="w-5 h-5 text-cyan-400" /> Monthly Profit &amp; Expense Tracker
           </h1>
           <p className="text-sm text-slate-400">
-            Track Used/Installed Items, Labour Charge, Travel, Food, and Other expenses with per-work profitability.
+            Track monthly revenue vs expenses (Used/Installed Items, Labour, Travel, Food, Other), net profit &amp; per-work P&amp;L.
           </p>
         </div>
-        <button
-          onClick={() => {
-            setEditing(emptyExpense());
-            setModalOpen(true);
-          }}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm transition cursor-pointer shrink-0"
-        >
-          <Plus className="w-4 h-4" /> Add Expense
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300">
+            <Calendar className="w-3.5 h-3.5 text-cyan-400" />
+            <select
+              value={monthFilter}
+              onChange={(e) => setMonthFilter(e.target.value)}
+              className="bg-transparent text-white font-semibold focus:outline-none cursor-pointer"
+            >
+              <option value="All" className="bg-slate-900">All Months</option>
+              {availableMonths.map((ym) => (
+                <option key={ym} value={ym} className="bg-slate-900">
+                  {formatMonthLabel(ym)}
+                </option>
+              ))}
+            </select>
+          </div>
+          {monthlySummary.length > 0 && (
+            <button
+              onClick={handleExportMonthlyCsv}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs border border-slate-700 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-emerald-400" /> Export CSV
+            </button>
+          )}
+          <button
+            onClick={() => {
+              setEditing(emptyExpense());
+              setModalOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm transition cursor-pointer shrink-0"
+          >
+            <Plus className="w-4 h-4" /> Add Expense
+          </button>
+        </div>
+      </div>
+
+      {/* Period Summary KPIs */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <div className="text-xs text-slate-400">
+            Invoiced Revenue ({monthFilter === 'All' ? 'All Time' : formatMonthLabel(monthFilter)})
+          </div>
+          <div className="text-xl font-bold text-cyan-400 mt-1">
+            {formatMoney(selectedMonthStats.invoiced_total, sym)}
+          </div>
+          <div className="text-[11px] text-slate-500 mt-0.5">
+            Collected: {formatMoney(selectedMonthStats.collected_total, sym)}
+          </div>
+        </div>
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <div className="text-xs text-slate-400">Total Expenses</div>
+          <div className="text-xl font-bold text-amber-300 mt-1">
+            {formatMoney(selectedMonthStats.expense_total, sym)}
+          </div>
+          <div className="text-[11px] text-slate-500 mt-0.5">
+            {monthFilteredExpenses.length} expense entries
+          </div>
+        </div>
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <div className="text-xs text-slate-400">Net Profit</div>
+          <div
+            className={`text-xl font-bold mt-1 ${
+              selectedMonthStats.net_profit >= 0 ? 'text-emerald-400' : 'text-rose-400'
+            }`}
+          >
+            {selectedMonthStats.net_profit >= 0 ? '+' : ''}
+            {formatMoney(selectedMonthStats.net_profit, sym)}
+          </div>
+          <div className="text-[11px] text-slate-500 mt-0.5">
+            Margin:{' '}
+            {selectedMonthStats.invoiced_total > 0
+              ? `${Math.round((selectedMonthStats.net_profit / selectedMonthStats.invoiced_total) * 100)}%`
+              : '—'}
+          </div>
+        </div>
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <div className="text-xs text-slate-400">Cashflow (Collected - Expenses)</div>
+          <div
+            className={`text-xl font-bold mt-1 ${
+              selectedMonthStats.collected_total - selectedMonthStats.expense_total >= 0
+                ? 'text-white'
+                : 'text-rose-400'
+            }`}
+          >
+            {formatMoney(selectedMonthStats.collected_total - selectedMonthStats.expense_total, sym)}
+          </div>
+          <div className="text-[11px] text-slate-500 mt-0.5">Actual cash in hand vs spend</div>
+        </div>
+      </div>
+
+      {/* Monthly Profit & Expense Table + Bars */}
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold text-white flex items-center gap-2">
+            <TrendingUp className="w-4 h-4 text-emerald-400" /> Month-by-Month Profit &amp; Expense Breakdown
+          </h2>
+          {monthFilter !== 'All' && (
+            <button
+              onClick={() => setMonthFilter('All')}
+              className="text-xs text-cyan-400 hover:underline cursor-pointer"
+            >
+              Show All Months
+            </button>
+          )}
+        </div>
+        {monthlySummary.length === 0 ? (
+          <p className="text-xs text-slate-500 py-4 text-center">
+            Create invoices or log expenses to see your monthly profit &amp; expense breakdown.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-950/70 text-slate-400 uppercase">
+                <tr>
+                  <th className="py-2.5 px-3">Month</th>
+                  <th className="py-2.5 px-3 text-right">Revenue</th>
+                  <th className="py-2.5 px-3 text-right">Items</th>
+                  <th className="py-2.5 px-3 text-right">Labour</th>
+                  <th className="py-2.5 px-3 text-right">Travel/Food/Other</th>
+                  <th className="py-2.5 px-3 text-right">Total Expense</th>
+                  <th className="py-2.5 px-3 text-right">Net Profit</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/80">
+                {monthlySummary.map((m) => {
+                  const otherCosts = m.travel_cost + m.food_cost + m.other_cost;
+                  const active = monthFilter === m.month;
+                  return (
+                    <tr
+                      key={m.month}
+                      onClick={() => setMonthFilter(active ? 'All' : m.month)}
+                      className={`cursor-pointer transition ${
+                        active ? 'bg-cyan-500/10' : 'hover:bg-slate-800/40'
+                      }`}
+                    >
+                      <td className="py-2.5 px-3 font-bold text-white">
+                        {formatMonthLabel(m.month)}
+                        <span className="text-[10px] font-normal text-slate-500 ml-1.5">
+                          ({m.invoice_count} inv / {m.expense_count} exp)
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-semibold text-cyan-400">
+                        {formatMoney(m.invoiced_total, sym)}
+                      </td>
+                      <td className="py-2.5 px-3 text-right text-slate-300">{formatMoney(m.items_cost, sym)}</td>
+                      <td className="py-2.5 px-3 text-right text-slate-300">{formatMoney(m.labour_cost, sym)}</td>
+                      <td className="py-2.5 px-3 text-right text-slate-400">{formatMoney(otherCosts, sym)}</td>
+                      <td className="py-2.5 px-3 text-right font-semibold text-amber-300">
+                        {formatMoney(m.expense_total, sym)}
+                      </td>
+                      <td
+                        className={`py-2.5 px-3 text-right font-bold ${
+                          m.net_profit >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                        }`}
+                      >
+                        {m.net_profit >= 0 ? '+' : ''}
+                        {formatMoney(m.net_profit, sym)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* Category Cards */}
@@ -137,11 +383,11 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({
             catFilter === 'All' ? 'bg-cyan-500/15 border-cyan-500/50' : 'bg-slate-900 border-slate-800 hover:border-slate-700'
           }`}
         >
-          <div className="text-[11px] text-slate-400">All Expenses</div>
+          <div className="text-[11px] text-slate-400">All Categories</div>
           <div className="text-lg font-bold text-white mt-1">{formatMoney(totalExpenses, sym)}</div>
         </div>
         {EXPENSE_CATEGORIES.map((cat) => {
-          const found = summaryByCat.find((s) => s.category === cat);
+          const catAmt = categoryTotals[cat] || 0;
           return (
             <div
               key={cat}
@@ -153,7 +399,7 @@ export const ExpensesPage: React.FC<ExpensesPageProps> = ({
               }`}
             >
               <div className="text-[11px] text-slate-400 line-clamp-1">{cat}</div>
-              <div className="text-lg font-bold text-amber-300 mt-1">{formatMoney(found?.total || 0, sym)}</div>
+              <div className="text-lg font-bold text-amber-300 mt-1">{formatMoney(catAmt, sym)}</div>
             </div>
           );
         })}

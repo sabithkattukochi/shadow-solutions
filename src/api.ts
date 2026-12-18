@@ -8,6 +8,7 @@ import type {
   Invoice,
   LabourPayment,
   LabourTransaction,
+  MonthlySummaryRow,
   Quotation,
   WarrantyRecord,
   WorkOrder,
@@ -113,6 +114,7 @@ export const api = {
         invoiced_total: number;
         expense_total: number;
       }[];
+      monthlySummary: MonthlySummaryRow[];
     }>('/api/expenses'),
   createExpense: (payload: Partial<Expense>) =>
     request<Expense>('/api/expenses', { method: 'POST', body: JSON.stringify(payload) }),

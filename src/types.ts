@@ -346,6 +346,21 @@ export interface Quotation {
   items?: QuotationItem[];
 }
 
+export interface MonthlySummaryRow {
+  month: string;
+  invoice_count: number;
+  invoiced_total: number;
+  collected_total: number;
+  expense_count: number;
+  expense_total: number;
+  items_cost: number;
+  labour_cost: number;
+  travel_cost: number;
+  food_cost: number;
+  other_cost: number;
+  net_profit: number;
+}
+
 export interface DashboardData {
   invoiceStats: {
     total_invoices: number;
@@ -372,4 +387,10 @@ export interface DashboardData {
   expensesByCategory: { category: string; total: number; count: number }[];
   recentInvoices: Invoice[];
   activeWorks: WorkOrder[];
+  monthlySummary?: MonthlySummaryRow[];
+  storageInfo?: {
+    database: string;
+    media: string;
+    persistent: boolean;
+  };
 }
